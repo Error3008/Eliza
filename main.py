@@ -1,6 +1,7 @@
 import logging
 from src.ai import AI
-from settings import TOKEN
+from src.remind import Remind
+from settings import TOKEN, TIME_ZONE
 from telegram import Update
 from telegram.ext import ApplicationBuilder, ContextTypes, CommandHandler, MessageHandler, filters
 
@@ -11,7 +12,8 @@ logging.basicConfig(
 
 class App:
     def __init__(self):
-        self.ai = AI(self, "llama3.1:8b")
+        self.remind = Remind(self, TIME_ZONE)
+        self.ai = AI(self, "qwen3:8b")
 
         application = ApplicationBuilder().token(TOKEN).build()
         commands = {

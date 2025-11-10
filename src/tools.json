@@ -1,0 +1,58 @@
+[
+    {
+        "type": "function",
+        "function": {
+            "name": "remind",
+            "description": "Add a reminder. Args: date in format DAY-MONTH-YEAR, time in format HOUR:MINUTE, message user will receive",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "description": "Date in format DAY-MONTH-YEAR"
+                    },
+                    "time": {
+                        "type": "string",
+                        "description": "Time in format HOUR:MINUTE"
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "Message the user will receive"
+                    }
+                },
+                "required": ["date", "time", "message"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "rm_reminder",
+            "description": "Remove reminder by index.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "index": {
+                        "type": "int",
+                        "description": "Index of reminder."
+                    }
+                },
+                "required": ["index"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_reminders",
+            "description": "Return a list of reminders"
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_current_datetime",
+            "description": "Return current date and time in local timezone"
+        }
+    }
+]
