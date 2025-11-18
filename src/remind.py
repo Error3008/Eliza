@@ -1,5 +1,6 @@
 import os
 import json
+from settings import CHAT_ID
 from typing import Optional
 from zoneinfo import ZoneInfo
 from datetime import datetime
@@ -14,6 +15,32 @@ class Remind:
 
         self.list_of_jobs = []
         self.reminders_path = "db/reminders.json"
+
+    async def startup(self):
+        reminders = self.load_reminders()
+        for r in reminders:
+            date = r["date"]
+            time = r["time"]
+            message = r["message"]
+
+            target_time = datetime.strptime(f"{date} {time}", "%d-%m-%Y %H:%M")
+            target_time = target_time.replace(tzinfo=self.tz)
+            if target_time < datetime.now(self.tz):
+                reminders.remove(r)
+                await self.app.application.bot.send_message(
+                    chat_id=CHAT_ID, 
+                    text=f"К сожалению, из-за того, что я была отключена, я не смогла напомнить вам {date} в {time}: {message}"
+                )
+                continue
+
+            job = self.app.application.job_queue.run_once(
+                self.reminder, 
+                when=target_time,
+                chat_id=CHAT_ID,
+                data=message)
+            self.list_of_jobs.append(job)    
+            print(f"Start reminder job(date=\"{date}\", time=\"{time}\")") 
+        self.save_reminders(reminders)  
 
     def load_reminders(self):
         if not os.path.exists(self.reminders_path):

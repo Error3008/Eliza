@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from src.ai import AI
 from src.remind import Remind
@@ -15,14 +16,26 @@ class App:
         self.remind = Remind(self, TIME_ZONE)
         self.ai = AI(self, "qwen3:8b")
 
-        application = ApplicationBuilder().token(TOKEN).build()
+        self.application = ApplicationBuilder().token(TOKEN).build()
         commands = {
             "start" : self.start
         }
         for cmd in commands:
-            application.add_handler(CommandHandler(cmd, commands[cmd]))
-        application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
-        application.run_polling()
+            self.application.add_handler(CommandHandler(cmd, commands[cmd]))
+        self.application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
+
+    async def init(self):
+        try:
+            await self.remind.startup()
+            
+            await self.application.initialize()
+            await self.application.start()
+            await self.application.updater.start_polling()
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            await self.application.updater.stop()
+            await self.application.stop()
+            await self.application.shutdown()
 
     async def start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         self.ai.save_history({'role': "user", 'content': "/start"})
@@ -32,6 +45,7 @@ class App:
             text=start_text
         )
         self.ai.save_history({'role': "assistant", 'content': start_text})
+        print(f"CHAT_ID = \"{update.effective_chat.id}\"")
 
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         if update.message is None:
@@ -43,3 +57,9 @@ class App:
 
 if __name__ == '__main__':
     app = App()
+
+    try:
+        asyncio.run(app.init())
+    except KeyboardInterrupt:
+        for task in asyncio.all_tasks():
+            task.cancel()
