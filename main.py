@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from os import system
 from src.ai import AI
 from src.remind import Remind
 from settings import TOKEN, TIME_ZONE
@@ -45,7 +46,8 @@ class App:
             text=start_text
         )
         self.ai.save_history({'role': "assistant", 'content': start_text})
-        print(f"CHAT_ID = \"{update.effective_chat.id}\"")
+        logging.info(f"CHAT_ID = \"{update.effective_chat.id}\"")
+        system(f'sed -i "s|XXX|{update.effective_chat.id}|g" "settings.py"')
 
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         if update.message is None:

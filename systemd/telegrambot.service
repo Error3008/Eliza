@@ -1,5 +1,6 @@
 [Unit]
 Description=AI Chatbot
+StartLimitIntervalSec=0
 After=network.target
 
 [Service]
@@ -7,6 +8,7 @@ Type=simple
 ExecStart=/path/to/venv/bin/python main.py
 WorkingDirectory=/path/to/
 Restart=always
+RestartSec=5
 StandardOutput=append:/var/log/telegrambot.log
 StandardError=append:/var/log/telegrambot.log
 

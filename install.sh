@@ -3,6 +3,8 @@ set -e
 
 BOT_PATH="/opt/telegrambot"
 REPO_URL="https://github.com/Error3008/Eliza"
+BOT_TOKEN=""
+TIME_ZONE=""
 
 if [ "$EUID" -ne 0 ]; then
     echo "Run the script using sudo!"
@@ -45,3 +47,9 @@ cp -v "$BOT_PATH/systemd/telegrambot.service" "/etc/systemd/system/"
 systemctl daemon-reload
 systemctl enable telegrambot
 systemctl enable ollama
+
+read -p "Enter the bot token >>> " BOT_TOKEN
+echo "Enter your region in IANA Time Zone Format"
+echo "For example: "Europe/Warsaw""
+read -p ">>> " TIME_ZONE
+echo -e "TOKEN = \"$BOT_TOKEN\"\nCHAT_ID = \"XXX\"\nTIME_ZONE = \"$TIME_ZONE\"" > "$BOT_PATH"/settings.py

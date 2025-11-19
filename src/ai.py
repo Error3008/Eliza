@@ -3,6 +3,7 @@ import json
 import ollama
 import asyncio
 import os
+import logging
 from ollama import ChatResponse
 from telegram import Update
 from telegram.ext import ContextTypes
@@ -18,7 +19,6 @@ class AI:
         self.tools_path = "src/tools.json"
 
         self.available_functions = {
-            'get_current_datetime': self.get_current_datetime,
             'remind': self.app.remind.remind,
             'list_reminders': self.app.remind.list_reminders,
             'rm_reminder': self.app.remind.rm_reminder
@@ -36,7 +36,6 @@ class AI:
         with open(self.system_prompt_path, "r", encoding="utf-8") as f:
             system_prompt = f.read()
         return {'role': 'system', 'content': system_prompt}
-
 
     def create_history_file(self):
         history = [self.get_system_prompt()]
@@ -60,10 +59,6 @@ class AI:
         with open(self.history_path, "w", encoding="utf-8") as f:
             json.dump(history, f, ensure_ascii=False, indent=4)
 
-    def get_current_datetime(self) -> str:
-        time = datetime.datetime.now()
-        return str(time)
-
     async def generate(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         client = ollama.AsyncClient()
         response: ChatResponse = await client.chat(
@@ -78,19 +73,18 @@ class AI:
         if response.message.tool_calls:
             for tool in response.message.tool_calls:
                 if function_to_call := self.available_functions.get(tool.function.name):
-                    print('Calling function:', tool.function.name)
-                    print('Arguments:', tool.function.arguments)
+                    logging.info('Calling function: ' + tool.function.name)
+                    logging.info('Arguments: ' + str(tool.function.arguments))
                     if asyncio.iscoroutinefunction(function_to_call):
                         output = await function_to_call(**tool.function.arguments)
                     else:
                         output = function_to_call(**tool.function.arguments)
-                    print('Function output:', output)
+                    logging.info('Function output:' + str(output))
                     self.save_history({'role': 'tool', 'content': str(output), 'tool_name': tool.function.name})
                 else:
-                    print('Function', tool.function.name, 'not found')
+                    logging.info('Function ' + tool.function.name + ' not found')
 
         if response.message.tool_calls:
-            print(response.message)
             history = self.load_history()
             last_user_prompt = history[-2]
             tool_return_msg = history[-1]
@@ -99,14 +93,14 @@ class AI:
                 self.model, 
                 messages=[self.get_system_prompt(), last_user_prompt, tool_return_msg]
             )
-            print('Final response:', final_response.message.content)
+            logging.info('Final response: ' + final_response.message.content)
             await context.bot.send_message(
                 chat_id=update.effective_chat.id,
                 text=final_response.message.content   
             )
             self.save_history({'role': 'assistant', 'content': final_response.message.content})
         else:
-            print('Response:', response)
+            logging.info('Response: ' + response.message.content)
             await context.bot.send_message(
                 chat_id=update.effective_chat.id,
                 text=response.message.content  

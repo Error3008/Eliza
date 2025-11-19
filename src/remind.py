@@ -1,5 +1,6 @@
 import os
 import json
+import logging
 from settings import CHAT_ID
 from typing import Optional
 from zoneinfo import ZoneInfo
@@ -39,7 +40,7 @@ class Remind:
                 chat_id=CHAT_ID,
                 data=message)
             self.list_of_jobs.append(job)    
-            print(f"Start reminder job(date=\"{date}\", time=\"{time}\")") 
+            logging.info(f"Start reminder job(date=\"{date}\", time=\"{time}\")") 
         self.save_reminders(reminders)  
 
     def load_reminders(self):
@@ -69,7 +70,7 @@ class Remind:
     ) -> str:
         if update is not None and context is not None:
             args = context.args 
-            index = int(args[0])
+            index = int(args[0]) - 1
             AI = False
         else:
             update = self.app.ai.update
@@ -116,7 +117,7 @@ class Remind:
                 return 
         msg = "📝 Ваши напоминания:\n\n"
         for i, reminder in enumerate(reminders):
-            msg += f"#{i} 📅 {reminder['date']} ⏰ {reminder['time']}\n💬 {' '.join(reminder['message'])}\n\n"
+            msg += f"#{i + 1} 📅 {reminder['date']} ⏰ {reminder['time']}\n💬 {reminder['message']}\n\n"
         if AI:
             return msg
         else:

@@ -47,12 +47,5 @@
             "name": "list_reminders",
             "description": "Return a list of reminders"
         }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "get_current_datetime",
-            "description": "Return current date and time in local timezone"
-        }
     }
 ]
