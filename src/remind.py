@@ -62,39 +62,88 @@ class Remind:
         all_reminders.append(new_reminder)
         self.save_reminders(all_reminders)
 
-    async def rm_reminder(
-            self, 
+    def rm(self, index : int, reminders : list):
+        job = self.list_of_jobs[index]
+        job.schedule_removal()
+        self.list_of_jobs.pop(index)
+        reminders.pop(index)
+        self.save_reminders(reminders)
+        
+    async def rm_reminder_by_context(
+            self,
             update: Optional[Update] = None,
             context: Optional[ContextTypes.DEFAULT_TYPE] = None,
-            index: Optional[int] = None
+            reminder_context: Optional[str] = None
     ) -> str:
-        if update is not None and context is not None:
-            args = context.args 
-            index = int(args[0]) - 1
-            AI = False
-        else:
+        if update is None or context is None:
             update = self.app.ai.update
             context = self.app.ai.context
             AI = True
+        else:
+            AI = False
 
-        if not AI and len(args) == 0:
-            await update.message.reply_text("❌ Не указан номер напоминания для удаления.")
-            return 
-        try:
-            self.list_of_jobs[index].schedule_removal()
-            self.list_of_jobs.pop(index)
-            reminders = self.load_reminders()
-            reminders.pop(index)
-            self.save_reminders(reminders)
-            if AI:
-                return "Reminder successfully deleted."
+        if reminder_context:
+            if isinstance(reminder_context, str):
+                search_text = reminder_context.lower()
+                search_words = search_text.split()
             else:
-                await update.message.reply_text("✅ Напоминание успешно удалено.")
-        except IndexError:
+                search_words = [w.lower() for w in reminder_context]
+                search_text = " ".join(search_words)
+        else:
+            args = getattr(context, "args", []) or []
+            search_text = (" ".join(args)).lower()
+            search_words = search_text.split()
+
+        reminders = self.load_reminders()
+
+        if not reminders:
             if AI:
-                return "No reminder with this index was found!"
+                return "Tell user there are no reminders at this time."
             else:
-                await update.message.reply_text("❌ Напоминание с таким номером не найдено!")
+                await update.message.reply_text("🔔 У вас нет напоминаний.")
+                return
+            
+        for i, r in enumerate(reminders):
+            date_str = r.get("date", "").lower()
+            time_str = r.get("time", "").lower()
+            if date_str and time_str and (date_str in search_text and time_str in search_text):
+                date, time, message = r["date"], r["time"], r["message"]
+                self.rm(i, reminders)
+                if AI:
+                    return f"Tell user that reminder on {date} {time} deleted."
+                else:
+                    await update.message.reply_text(f"Напоминание найдено по дате: {date} и времени: {time}. Оно будет удалено.")
+                    return
+
+        list_of_coincidence = []
+        for r in reminders:
+            rem_message_words = r.get("message", "").lower().split()
+            coincidence = sum(1 for w in rem_message_words if w in search_words)
+            list_of_coincidence.append(coincidence)
+
+        max_coincidence = max(list_of_coincidence)
+        if max_coincidence == 0:
+            if AI:
+                return "Tell user that no reminders found matching those keywords."
+            else:
+                await update.message.reply_text("К сожалению, по этим ключевым словам ничего не найдено.")
+                return
+
+        if list_of_coincidence.count(max_coincidence) > 1:
+            if AI:
+                return "Tell user that multiple reminders found with similar relevance; Ask him to provide more details."
+            else:
+                await update.message.reply_text("Было найдено несколько напоминаний с похожим смыслом. Пожалуйста, предоставьте дополнительную информацию.")
+                return
+
+        index = list_of_coincidence.index(max_coincidence)
+        chosen = reminders[index]
+        date, time, message = chosen["date"], chosen["time"], chosen["message"]
+        self.rm(index, reminders)
+        if AI:
+            return f"Tell user that reminder on {date} {time} deleted message: {message}"
+        else:
+            await update.message.reply_text(f"Напоминание, установленное на {date} {time}, текст которого:\n{message}\nБыло удалено!")
 
     async def list_reminders(
             self,
@@ -111,7 +160,7 @@ class Remind:
         reminders = self.load_reminders()
         if not reminders:
             if AI:
-                return "No reminders."
+                return "Tell user there are no reminders at this time."
             else:
                 await update.message.reply_text("🔔 У вас нет напоминаний.")
                 return 
@@ -147,7 +196,9 @@ class Remind:
         target_time = target_time.replace(tzinfo=self.tz)
         if target_time < datetime.now(self.tz):
             if AI:
-                return "That time has already passed."
+                current_time = datetime.now(self.tz)
+                formatted_time = current_time.strftime("%d-%m-%Y %H:%M")
+                return f"Tell user that {date} {time} are already in past. Date and time now: {formatted_time}"
             else:
                 await update.message.reply_text("Это время уже прошло!")
                 return
@@ -161,7 +212,7 @@ class Remind:
         if not AI:
             await update.message.reply_text("✅ Напоминание установлено!")
         else:
-            return "Reminder set."
+            return "Tell user that reminder set."
 
     async def reminder(self, context: ContextTypes.DEFAULT_TYPE):
         job = context.job

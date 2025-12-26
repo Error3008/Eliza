@@ -1,4 +1,3 @@
 settings.py
 __pycache__
-history.json
-reminders.json
+db/*.json

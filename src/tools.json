@@ -28,16 +28,16 @@
         "type": "function",
         "function": {
             "name": "rm_reminder",
-            "description": "Remove reminder by index.",
+            "description": "Remove reminder by context words.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "index": {
-                        "type": "int",
-                        "description": "Index of reminder."
+                    "reminder_context": {
+                        "type": "string",
+                        "description": "Context words to identify the reminder."
                     }
                 },
-                "required": ["index"]
+                "required": ["reminder_context"]
             }
         }
     },

@@ -19,7 +19,10 @@ class App:
 
         self.application = ApplicationBuilder().token(TOKEN).build()
         commands = {
-            "start" : self.start
+            "start" : self.start,
+            "rm_reminder" : self.remind.rm_reminder_by_context,
+            "list_reminders" : self.remind.list_reminders,
+            "remind" : self.remind.remind
         }
         for cmd in commands:
             self.application.add_handler(CommandHandler(cmd, commands[cmd]))
