@@ -20,6 +20,7 @@ class App:
         self.application = ApplicationBuilder().token(TOKEN).build()
         commands = {
             "start" : self.start,
+            "think" : self.ai.think_mode_handle,
             "rm_reminder" : self.remind.rm_reminder_by_context,
             "list_reminders" : self.remind.list_reminders,
             "remind" : self.remind.remind
